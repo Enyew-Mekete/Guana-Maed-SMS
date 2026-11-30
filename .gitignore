@@ -1,8 +1,9 @@
-node_modules/
-build/
-dist/
-coverage/
-.DS_Store
+node_modules
+.env
+.env.local
+dist
+build
+.next
+.vscode
+coverage
 *.log
-.env*
-!.env.example
