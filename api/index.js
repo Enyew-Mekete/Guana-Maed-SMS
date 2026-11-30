@@ -8875,6 +8875,11 @@ apiRouter.use("/", adminRouter);
 
 // server/app.ts
 var initPromise = null;
+function keepAliveUntilDone(task) {
+  const ctx = globalThis[/* @__PURE__ */ Symbol.for("@vercel/request-context")]?.get?.();
+  const safe = task.catch((err) => console.error("[API] background write failed:", err));
+  if (ctx?.waitUntil) ctx.waitUntil(safe);
+}
 function createApiApp() {
   const app = express();
   app.use(express.json({ limit: "4mb" }));
@@ -8891,11 +8896,7 @@ function createApiApp() {
     }
   });
   app.use((_req, res, next) => {
-    const end = res.end.bind(res);
-    res.end = (...args) => {
-      flushPostgresWrites().finally(() => end(...args));
-      return res;
-    };
+    res.on("finish", () => keepAliveUntilDone(flushPostgresWrites()));
     next();
   });
   app.use("/api", apiRouter);

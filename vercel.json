@@ -7,6 +7,6 @@
     { "source": "/((?!api/|assets/|docs/).*)", "destination": "/index.html" }
   ],
   "functions": {
-    "api/index.js": { "maxDuration": 30 }
+    "api/index.js": { "maxDuration": 60 }
   }
 }

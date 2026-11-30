@@ -9,6 +9,13 @@ import {apiRouter} from './routes/index.ts';
  */
 let initPromise: Promise<unknown> | null = null;
 
+function keepAliveUntilDone(task: Promise<unknown>): void {
+  // Same mechanism as waitUntil() from @vercel/functions, without the dependency.
+  const ctx = (globalThis as any)[Symbol.for('@vercel/request-context')]?.get?.();
+  const safe = task.catch((err) => console.error('[API] background write failed:', err));
+  if (ctx?.waitUntil) ctx.waitUntil(safe);
+}
+
 export function createApiApp() {
   const app = express();
   app.use(express.json({limit: '4mb'}));
@@ -27,14 +34,11 @@ export function createApiApp() {
     }
   });
 
-  // Serverless functions freeze right after the response is sent, so make sure
-  // queued PostgreSQL writes are finished BEFORE the response goes out.
+  // Each data change triggers a full PostgreSQL sync that can take many seconds.
+  // Reply to the browser immediately, but ask Vercel to keep the function alive
+  // until the queued writes finish (otherwise the instance freezes mid-write).
   app.use((_req, res, next) => {
-    const end = res.end.bind(res) as (...args: unknown[]) => unknown;
-    (res as any).end = (...args: unknown[]) => {
-      flushPostgresWrites().finally(() => end(...args));
-      return res;
-    };
+    res.on('finish', () => keepAliveUntilDone(flushPostgresWrites()));
     next();
   });
 
