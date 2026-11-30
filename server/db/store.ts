@@ -35,12 +35,19 @@ function loadLocalJson(): AppDatabase | null {
 }
 
 function writeLocalJson(db: AppDatabase): void {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, {recursive: true});
+  // Vercel's filesystem is read-only: skip the local JSON mirror there.
+  // (PostgreSQL is the real store in production.)
+  if (process.env.VERCEL) return;
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, {recursive: true});
+    }
+    const tmpFile = `${DB_FILE}.tmp`;
+    fs.writeFileSync(tmpFile, JSON.stringify(db, null, 2), 'utf-8');
+    fs.renameSync(tmpFile, DB_FILE);
+  } catch (err) {
+    console.warn('[DB] Could not write local JSON mirror:', err instanceof Error ? err.message : err);
   }
-  const tmpFile = `${DB_FILE}.tmp`;
-  fs.writeFileSync(tmpFile, JSON.stringify(db, null, 2), 'utf-8');
-  fs.renameSync(tmpFile, DB_FILE);
 }
 
 function enqueuePostgresWrite(snapshot: AppDatabase): void {
