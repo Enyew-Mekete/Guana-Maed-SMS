@@ -1,0 +1,6 @@
+{
+  "name": "Guansa Ma'ed Stock Management System",
+  "description": "Enterprise inventory control, recipe-based stock consumption, RBAC, OTP authentication, audit logging, financial analytics, and offline-first sync platform for Guansa Ma'ed.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
